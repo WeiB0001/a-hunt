@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A怪狩獵板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for a hunter mid-train: fast, legible, glanceable
+   IDEA the guild's mark bill pinned over the real in-game area map, stamped with kill times
+   PICTURE the zone map with every possible spawn point, zoomable, points crossed off as searched
+   COLOUR deep hunt-board green band, map field, red/amber status stamps, two mark hues
+   TYPE Noto Sans TC 900 for titles + Noto Sans TC
+   LAYOUT laptop: zone list left, map centre, mark cards right; phone: tabs, zone strip, map, cards */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5ef,#0f1513);--ink:light-dark(#16201d,#e8ece6);--mut:light-dark(#5d6a64,#9aa8a1);--line:light-dark(#d9d3c4,#2a3631);--panel:light-dark(#ffffff,#161f1c);--band:#15231f;--paper:light-dark(#ece2c6,#1d2824);--grid:light-dark(#c8b98f,#33433c);--grid2:light-dark(#a8976a,#4a5e55);--m0:#2f6fe0;--m1:#0fa37f;--cd:light-dark(#6f7d77,#8c9b94);--win:light-dark(#c98a00,#f2b632);--rdy:light-dark(#d1342a,#ff6b5e);--unk:light-dark(#9aa39f,#5d6a64)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+header{background:var(--band);color:#eef2ea;padding:14px max(3vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-weight:900;font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.wld{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wld select,.wld input{background:#22362f;border:1px solid #3d574d;border-radius:8px;min-height:44px;padding:0 10px;font-size:16px;color:#eef2ea}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn.dk{background:#22362f;border-color:#3d574d;color:#eef2ea}
+.btn.pri{background:var(--rdy);border-color:var(--rdy);color:#fff;font-weight:700}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.tab{flex:none;border:0;background:none;color:#b9c7bf;padding:10px 16px 12px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px}
+.tab b{font-weight:900;font-size:18px;margin-right:6px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab .cnt{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--rdy);color:#fff;font-size:13px}
+.note{margin:0;padding:8px max(3vw,16px);background:color-mix(in srgb,var(--win) 18%,var(--bg));font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note[hidden],[hidden]{display:none!important}
+.pick{background:color-mix(in srgb,var(--m0) 18%,var(--bg))}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;gap:20px;padding:18px max(3vw,16px) 24px;max-width:1560px;margin:0 auto}
+.zl{display:flex;flex-direction:column;gap:4px}
+.zone{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:8px 10px;min-height:52px}
+.zone:hover{background:var(--panel);border-color:var(--line)}
+.zone[aria-current=true]{background:var(--panel);border-color:var(--ink)}
+.zone .zn{font-weight:700;line-height:1.25}
+.zone .ze{display:block;font-size:13px;color:var(--mut);font-weight:400}
+.dots{display:flex;gap:4px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--unk);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.s-cd{background:var(--cd)}.s-win{background:var(--win)}.s-rdy{background:var(--rdy)}
+.mapc{display:flex;flex-direction:column;gap:10px}
+.mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px}
+h2{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
+h2 small{display:block;font-size:14px;color:var(--mut);font-weight:500;letter-spacing:0;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.lg{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:0 12px;min-height:36px;font-size:14px}
+.lg i{width:12px;height:12px;border-radius:50%}
+.lg[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.fig{position:relative;aspect-ratio:1;max-height:calc(100svh - 190px);min-height:300px;border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:inset 0 0 0 1px var(--grid)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.fig>svg.drag{cursor:grabbing}
+.zbar{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zbar button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;line-height:1}
+.zbar button.t{font-size:12px}
+.imgnote{position:absolute;left:10px;bottom:10px;right:60px;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.pt{cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
+.tools .row{gap:6px}
+.cards{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.por{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--c) 16%,var(--paper));display:grid;place-items:center}
+.por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.por .ph{font-size:64px;font-weight:900;color:var(--c);opacity:.55;line-height:1}
+.por .msg{position:absolute;left:10px;bottom:12px;font-size:13px;color:var(--mut)}
+.por img~.msg,.por img~.ph{display:none}
+.pc{z-index:2}
+.pc{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.pc .btn{background:rgba(255,255,255,.9);color:#16201d;border-color:transparent;display:flex;align-items:center}
+.ch{display:flex;align-items:center;gap:10px}
+.ch i{width:16px;height:16px;border-radius:50%;flex:none}
+.ch h3{margin:0;font-size:20px;line-height:1.2;font-weight:900}
+.ch h3 small{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.ch input{font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;width:100%}
+.stamp{margin-left:auto;font-size:13px;font-weight:700;color:#fff;padding:2px 10px;border-radius:6px;white-space:nowrap}
+.big{font-size:26px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;color:var(--mut)}
+.bar{position:relative;height:14px;border-radius:7px;background:color-mix(in srgb,var(--cd) 25%,transparent);overflow:hidden}
+.bar .w{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--win) 40%,transparent)}
+.bar .f{position:absolute;top:0;bottom:0;left:0;background:var(--ink);opacity:.75}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=datetime-local]{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;flex:1 1 190px}
+details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px;display:flex;align-items:center}
+.coords{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.coords button{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:3px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.coords button.x{text-decoration:line-through;opacity:.5}
+.coords button b{color:var(--rdy)}
+.cfg{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cfg input[type=number]{width:64px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 6px;font-size:16px}
+.ov{padding:18px max(3vw,16px) 24px;max-width:1560px;margin:0 auto}
+.ov h2{margin-bottom:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:500}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:color-mix(in srgb,var(--win) 10%,transparent)}
+td.t{font-variant-numeric:tabular-nums}
+.ovf{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.log{margin-top:20px}
+footer{border-top:1px solid var(--line);padding:16px max(3vw,16px) 28px;max-width:1560px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(max-width:1180px){main{grid-template-columns:220px minmax(0,1fr)}.cards{grid-column:2}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.cards{grid-column:auto}.zl{flex-direction:row;overflow-x:auto;padding-bottom:4px}.zl .zone{flex:none;max-width:200px}.zl .ze{display:none}.fig{max-height:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}.hm{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>A怪狩獵板</h1>
+    <div class="wld">
+      <label for="world" style="font-size:14px;color:#b9c7bf">伺服器</label>
+      <select id="world"></select>
+      <input id="newWorld" placeholder="新增伺服器名稱" aria-label="新增伺服器名稱" style="width:150px">
+      <button class="btn dk" id="addWorld">新增</button>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</header>
+<p class="note" id="sample" hidden>目前顯示的是範例紀錄，讓你先看看各種狀態。<button class="btn sm" id="clearSample">清除範例，開始使用</button></p>
+<p class="note pick" id="pickBar" hidden><span id="pickTxt"></span><button class="btn sm" id="pickSkip">略過</button></p>
+<main id="zoneView">
+  <nav class="zl" id="zones" aria-label="地圖"></nav>
+  <section class="mapc">
+    <div class="mh">
+      <h2 id="zt"></h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="fig" id="fig">
+      <svg id="map" role="img" aria-label="刷新點地圖"><image id="mimg" x="0" y="0" width="2048" height="2048" preserveAspectRatio="none"/><g id="ovl"></g></svg>
+      <div class="zbar"><button id="zin" aria-label="放大">+</button><button id="zout" aria-label="縮小">−</button><button id="zfit" class="t" aria-label="聚焦刷新點">聚焦</button><button id="zall" class="t" aria-label="顯示全圖">全圖</button></div>
+      <div class="imgnote" id="imgNote" hidden>無法載入遊戲地圖圖片（離線或網路被擋），已改用座標格線。</div>
+    </div>
+    <div class="tools">
+      <span>點刷新點＝標記「找過、沒有」。拖曳移動、滾輪或雙指縮放。</span>
+      <div class="row"><button class="btn sm" id="gridT" aria-pressed="false">格線</button><button class="btn sm" id="heatT" aria-pressed="true">出現次數</button><button class="btn sm" id="resetScout">重置搜尋標記</button></div>
+    </div>
+  </section>
+  <section class="cards" id="cards"></section>
+</main>
+<section class="ov" id="ovView" hidden>
+  <h2>全部A怪總覽<small id="ovSub"></small></h2>
+  <div class="ovf" id="ovF"></div>
+  <div class="tw"><table><thead><tr><th>狀態</th><th>A怪</th><th>地圖</th><th class="hm">版本</th><th>時間</th></tr></thead><tbody id="ovB"></tbody></table></div>
+  <div class="log"><h2 style="font-size:24px">最近擊殺紀錄</h2><div class="tw"><table><thead><tr><th>時間</th><th>A怪</th><th>地圖</th><th>位置</th></tr></thead><tbody id="logB"></tbody></table></div></div>
+</section>
+<footer>
+  <div class="cfg">
+    <label for="cmin">重生時間</label><input id="cmin" type="number" min="0" step="0.5">～<input id="cmax" type="number" min="0" step="0.5" aria-label="最長重生小時">小時
+    <label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="notif">開窗／必刷時通知</label>
+  </div>
+  <div class="row">
+    <button class="btn sm" id="exp">匯出備份</button>
+    <label class="btn sm" style="display:flex;align-items:center">匯入備份<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    <button class="btn sm" id="clrWorld">清除此伺服器全部紀錄</button>
+  </div>
+  <div style="flex-basis:100%">刷新點座標：<a href="https://github.com/RKI027/ffxiv-huntmaps-maker">ffxiv-huntmaps-maker</a>（MIT）。A怪與地圖名稱：繁體中文版遊戲資料（<a href="https://github.com/thewakingsands/ffxiv-datamining-tc">ffxiv-datamining-tc</a>）。地圖圖片：XIVAPI。A怪圖片：開啟時向 FFXIV Console Games Wiki／Gamer Escape 查詢。遊戲素材 © SQUARE ENIX。</div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DATA=[{"x":"arr","en":"Middle La Noscea","tc":"中拉諾西亞","s":100,"f":"s1f100","m":[{"n":"Vogaal Ja","t":"醜男子 沃迦加","p":[[13.9,13.6],[13.9,11.6],[15.2,15.3],[16.0,10.8],[16.3,14.0],[16.6,7.9],[17.1,11.5],[17.1,17.1],[18.6,9.4],[18.3,13.3],[18.4,18.3],[18.7,16.3],[19.2,20.3],[20.4,13.7],[20.2,21.3],[19.9,22.4],[20.7,15.6],[21.0,18.3],[23.3,17.0],[22.9,22.5],[23.9,19.7],[24.4,20.9],[23.2,24.2],[25.1,23.4]]}]},{"x":"arr","en":"Lower La Noscea","tc":"拉諾西亞低地","s":100,"f":"s1f200","m":[{"n":"Unktehi","t":"烏克提希","p":[[16.9,35.4],[19.2,35.4],[20.2,32.0],[20.1,34.3],[20.0,37.5],[20.6,35.6],[22.7,34.5],[23.1,36.0],[22.9,38.2],[25.1,22.4],[24.3,26.5],[25.9,24.8],[26.4,26.3],[29.0,17.0],[28.5,18.2],[28.6,20.5],[30.0,14.3],[31.5,16.5],[33.0,16.1],[33.5,17.5]]}]},{"x":"arr","en":"Eastern La Noscea","tc":"東拉諾西亞","s":100,"f":"s1f301","m":[{"n":"Hellsclaw","t":"魔導地獄爪","p":[[14.8,28.8],[15.0,30.6],[17.4,29.9],[16.5,32.7],[17.0,33.9],[18.3,26.2],[17.9,27.5],[20.3,25.2],[19.5,31.3],[21.5,28.3],[21.3,29.6],[21.3,31.0],[20.5,33.2],[22.2,25.2],[25.5,20.3],[25.4,21.8],[28.9,19.3],[28.6,20.6],[29.7,21.3],[30.4,19.3],[31.0,19.9]]}]},{"x":"arr","en":"Western La Noscea","tc":"西拉諾西亞","s":100,"f":"s1f400","m":[{"n":"Nahn","t":"納恩","p":[[12.9,14.5],[14.6,14.2],[14.2,15.8],[14.3,17.1],[14.0,35.2],[16.1,14.5],[16.1,34.4],[17.1,19.4],[17.0,36.0],[19.6,19.5],[20.2,18.4],[19.8,21.9],[23.1,21.7],[23.3,24.6],[24.7,22.7],[26.1,23.5],[27.6,24.0],[29.0,25.2],[30.8,28.8],[31.2,27.4],[31.8,28.7],[33.0,29.8],[34.0,28.1]]}]},{"x":"arr","en":"Upper La Noscea","tc":"拉諾西亞高地","s":100,"f":"s1f500","m":[{"n":"Marberry","t":"瑪貝利","p":[[10.5,21.4],[11.6,22.7],[12.1,21.7],[12.6,23.5],[12.7,25.7],[13.8,25.9],[27.3,23.7],[27.7,19.9],[28.2,21.4],[28.7,22.2],[28.0,25.6],[29.0,21.2],[29.5,23.9],[30.4,25.3],[33.4,24.1],[33.2,25.8],[35.2,23.7]]}]},{"x":"arr","en":"Outer La Noscea","tc":"拉諾西亞外地","s":100,"f":"s1f600","m":[{"n":"Cornu","t":"角祖","p":[[13.5,16.2],[14.1,14.1],[15.6,10.3],[15.4,12.7],[15.2,14.8],[14.7,16.9],[15.1,18.0],[16.4,17.8],[19.0,15.1],[21.5,6.8],[21.3,14.6],[22.4,6.8],[21.7,8.3],[21.8,9.5],[21.9,10.3],[23.6,9.2],[23.0,13.2],[22.9,15.2],[23.0,16.2],[24.6,16.2],[24.5,7.3],[27.0,5.2],[27.4,7.2]]}]},{"x":"arr","en":"Western Thanalan","tc":"西薩納蘭","s":100,"f":"w1f100","m":[{"n":"Alectryon","t":"阿列刻特利昂","p":[[8.4,5.5],[10.2,6.4],[10.3,5.2],[12.1,5.9],[12.0,7.5],[14.1,7.8],[15.0,6.0],[16.9,16.5],[18.3,15.0],[18.3,17.4],[18.9,29.4],[20.3,29.3],[21.2,24.0],[20.7,25.6],[21.3,27.8],[21.9,22.0],[22.3,24.0],[22.8,20.1],[22.7,24.7],[26.2,19.2],[26.1,26.3],[26.8,16.9]]}]},{"x":"arr","en":"Central Thanalan","tc":"中薩納蘭","s":100,"f":"w1f200","m":[{"n":"Sabotender Bailarina","t":"花舞仙人掌怪","p":[[16.3,12.4],[16.3,19.5],[16.6,16.4],[17.0,23.3],[17.9,18.9],[18.0,13.5],[18.2,17.5],[18.9,25.2],[19.1,21.7],[19.5,23.7],[20.5,26.1],[20.8,16.4],[21.6,21.1],[21.7,13.6],[21.9,15.6],[22.4,31.4],[23.7,35.0],[23.9,31.9],[25.4,17.9],[25.8,29.8],[27.2,21.5],[27.7,18.0],[29.5,20.9]]}]},{"x":"arr","en":"Eastern Thanalan","tc":"東薩納蘭","s":100,"f":"w1f300","m":[{"n":"Maahes","t":"瑪赫斯","p":[[10.4,19.1],[12.8,15.9],[12.7,18.9],[12.9,29.0],[14.6,16.3],[14.7,18.7],[14.6,26.1],[15.7,20.1],[15.4,26.9],[17.4,20.0],[17.5,21.4],[16.6,25.9],[17.4,28.0],[17.4,24.7],[17.9,25.5],[19.0,22.5],[19.6,28.4],[19.8,24.3],[20.4,28.5],[22.8,19.6],[23.4,22.9],[23.0,26.7],[24.2,19.0],[23.9,21.3],[25.0,23.2],[25.4,25.6],[25.8,17.6],[27.3,17.9],[26.7,19.2],[26.7,25.0],[28.0,21.3],[28.0,25.8],[29.3,26.7],[29.6,17.3]]}]},{"x":"arr","en":"Southern Thanalan","tc":"南薩納蘭","s":100,"f":"w1f401","m":[{"n":"Zanig'oh","t":"札尼戈","p":[[13.8,34.9],[14.8,38.9],[16.0,20.3],[16.0,24.5],[17.2,11.7],[17.2,16.9],[16.7,23.2],[17.0,25.8],[16.9,33.1],[16.1,36.8],[18.0,10.2],[18.3,11.2],[18.4,21.2],[18.5,22.9],[18.9,30.6],[19.6,17.2],[19.7,19.3],[19.8,24.7],[19.1,38.4],[20.3,28.6],[21.3,10.8],[21.4,20.8],[21.1,22.9],[21.2,26.4],[21.6,29.9],[21.2,32.2],[21.8,34.3],[23.2,7.9],[23.5,33.3],[22.5,38.7],[23.8,12.4],[24.2,21.3],[24.4,24.9],[23.9,30.5],[24.6,9.3],[24.6,11.5],[24.5,37],[25.1,40.8],[28.5,20.8],[28.5,34.8],[31.0,18.4],[32.9,19.9]]}]},{"x":"arr","en":"Northern Thanalan","tc":"北薩納蘭","s":100,"f":"w1f500","m":[{"n":"Dalvag's Final Flame","t":"菲蘭德的遺火","p":[[15.4,18.5],[16.0,14.6],[16.0,16.0],[16.3,19.4],[17.3,15.7],[16.8,17.0],[18.2,17.5],[18.7,18.0],[19.0,16.8],[20.6,27.8],[21.1,25.0],[22.2,27.0],[23.9,22.8],[23.6,24.1],[24.3,23.2],[23.4,26.3],[23.6,25.3]]}]},{"x":"arr","en":"Central Shroud","tc":"黑衣森林中央林區","s":100,"f":"f1f100","m":[{"n":"Forneus","t":"弗內烏斯","p":[[9.5,16.9],[10.0,18.9],[10.4,21.7],[11.6,23.6],[12.1,19.4],[12.8,20.8],[14.2,19.5],[15.8,19.7],[15.9,24.0],[16.0,21.2],[16.7,17.8],[19.1,18.3],[21.6,30.0],[21.7,16.3],[22.0,24.5],[23.4,27.5],[26.7,20.6],[27.0,22.6],[28.3,22.0],[28.7,14.5],[29.1,19.4],[29.6,23.3],[31.1,18.6]]}]},{"x":"arr","en":"East Shroud","tc":"黑衣森林東部林區","s":100,"f":"f1f200","m":[{"n":"Melt","t":"千眼凝膠","p":[[13.6,23.2],[14.4,25.3],[14.5,27.6],[15.6,23.9],[16.8,21.7],[17.4,22.9],[19.1,25.4],[20.0,28.7],[21.2,21.8],[22.0,28.1],[22.1,29.6],[23.0,21.7],[24.3,15.2],[24.0,16.5],[23.8,30.9],[25.0,9.9],[24.4,11.7],[24.8,17.4],[25.3,23.6],[26.5,11.2],[25.9,13.1],[25.7,20.3],[25.8,25.2],[26.7,16.1],[27.0,17.9],[27.8,18.7],[27.7,24.6],[28.1,12.7],[27.6,22.6],[29.5,11.5],[29.0,20.5],[29.9,13.3],[30.3,17.4],[31.9,15.4],[31.7,21.5]]}]},{"x":"arr","en":"South Shroud","tc":"黑衣森林南部林區","s":100,"f":"f1f300","m":[{"n":"Ghede Ti Malice","t":"蓋得","p":[[15.8,19.7],[16.2,27.6],[15.7,28.5],[16.3,32.0],[16.9,18.4],[17.0,21.4],[16.9,23.6],[17.2,30.5],[17.2,32.4],[18.2,30.9],[18.8,18.5],[18.6,22.0],[19.4,27.4],[19.0,28.7],[21.4,27.6],[22.1,19.3],[21.4,21.5],[22.6,25.7],[22.6,22.6],[23.0,24.1],[24.3,18.3],[27.7,17.7],[26.9,19.9],[27.0,22.7],[28.9,24.6],[30.5,25.6],[31.7,23.7],[32.7,23.9]]}]},{"x":"arr","en":"North Shroud","tc":"黑衣森林北部林區","s":100,"f":"f1f400","m":[{"n":"Girtab","t":"尾宿蛛蠍","p":[[15.9,28.2],[16.7,25.4],[18.2,28.9],[18.2,27.0],[18.6,20.4],[19.4,28.6],[21.5,30.0],[22.6,20.7],[22.1,23.8],[23.4,19.9],[22.4,28.1],[24.4,20.3],[24.7,25.7],[24.5,28.3],[25.9,22.7],[25.8,26.0],[27.6,22.2],[27.9,24.3],[27.0,27.2],[28.6,21.6]]}]},{"x":"arr","en":"Coerthas Central Highlands","tc":"庫爾札斯中央高地","s":100,"f":"r1f100","m":[{"n":"Marraco","t":"馬拉克","p":[[4.1,16.6],[5.6,18.1],[5.2,16.0],[6.4,19.9],[6.6,28.7],[8.9,11.9],[8.9,13.5],[8.8,14.8],[8.3,21.0],[9.0,27.2],[10.8,12.8],[10.5,18.2],[11.6,19.6],[11.0,27.3],[11.0,28.9],[11.7,14.2],[13.4,25.3],[12.6,28.0],[14.3,18.0],[14.3,19.8],[14.9,25.6],[15.4,18.5],[15.8,27.4],[15.5,28.7],[16.8,20.5],[17.5,18.8],[17.7,29.3],[19.6,18.7],[19.8,29.2],[20.6,16.2],[21.4,28.2],[21.5,18.8],[22.9,8.0],[23.4,26.8],[24.6,20.0],[24.1,21.7],[24.6,9.1],[25.3,11.2],[24.8,13.5],[24.6,23.7],[25.6,25.6],[27.0,13.4],[27.1,20.6],[28.1,11.4],[28.4,14.8],[27.4,22.1],[28.1,25.6],[28.9,7.7],[29.3,27.7],[30.1,10.6],[30.1,12.6],[30.3,29.8],[30.7,31.0],[32.1,7.1],[31.5,14.3],[31.9,17.0],[32.8,23.6],[35.1,15.3],[34.8,22.7],[35.8,23.0]]}]},{"x":"arr","en":"Mor Dhona","tc":"摩杜納","s":100,"f":"l1f101","m":[{"n":"Kurrea","t":"庫雷亞","p":[[11.9,11.8],[12.7,13.8],[13.6,12.2],[14.0,10.5],[14.2,13.9],[15.7,11.8],[16.0,10.4],[16.4,15.6],[16.8,17.4],[19.1,8.1],[23.2,10.7],[23.4,12.2],[24.9,10.7],[25.2,12.8],[26.8,12.7],[26.8,8.5],[27.1,8.9],[27.4,10.6],[28.3,13.6],[28.4,14.8],[29.1,7.7],[29.1,6.5],[30.1,15.1],[30.6,6.4],[31.4,11.3],[32.3,6.9],[32.5,8.6],[32.3,10.2],[32.4,14.4],[33.6,12.1]]}]},{"x":"hw","en":"Coerthas Western Highlands","tc":"庫爾札斯西部高地","s":95,"f":"r2f100","m":[{"n":"Lyuba","t":"盧芭","p":[[6.6,12.4],[10.0,13.2],[11.6,17.3],[15.1,12.1],[17.3,25.8],[16.7,29.7],[18.0,13.1],[18.1,19.0],[18.7,31.2],[21.9,17.7],[22.1,20.7],[23.5,28.1],[25.0,32.4],[26.1,11.6],[28.0,7.8],[27.5,15.9],[28.5,21.5],[29.4,13.0],[30.0,26.8],[32.5,17.6],[34.1,20.8],[33.8,22.5],[35.7,9.6],[36.3,12.5]]},{"n":"Mirka","t":"米勒卡","p":[[6.6,12.4],[10.0,13.2],[11.6,17.3],[15.1,12.1],[17.3,25.8],[16.7,29.7],[18.0,13.1],[18.1,19.0],[18.7,31.2],[21.9,17.7],[22.1,20.7],[23.5,28.1],[25.0,32.4],[26.1,11.6],[28.0,7.8],[27.5,15.9],[28.5,21.5],[29.4,13.0],[30.0,26.8],[32.5,17.6],[34.1,20.8],[33.8,22.5],[35.7,9.6],[36.3,12.5]]}]},{"x":"hw","en":"The Sea of Clouds","tc":"阿巴拉提亞雲海","s":95,"f":"a2f100","m":[{"n":"Enkelados","t":"恩克拉多斯","p":[[6.5,19.3],[9.0,16.7],[15.4,14.6],[19.3,9.5],[21.6,16.0],[23.3,10.0],[25.1,13.1],[13.8,29.2],[14.6,23.5],[17.9,29.9],[18.3,31.7],[20.9,21.5],[24.5,25.3],[26.2,29.1],[26.6,33.7],[31.5,19.1],[31.7,36.2],[34.0,31.6],[36.6,21.1]]},{"n":"Sisiutl","t":"西斯尤","p":[[7.5,8.3],[6.5,19.3],[9.0,16.7],[15.5,7.5],[15.4,14.6],[19.3,9.5],[21.8,7.6],[21.6,16.0],[23.3,10.0],[25.1,13.1],[29.4,6.6],[37.0,8.6],[37.5,14.7],[14.6,23.5],[20.9,21.5],[24.5,25.3],[31.5,19.1],[34.0,31.6],[36.2,38.6],[36.6,21.1]]}]},{"x":"hw","en":"Azys Lla","tc":"魔大陸阿濟茲拉","s":95,"f":"a2f200","m":[{"n":"Campacti","t":"坎帕提","p":[[8.2,34.0],[9.5,26.5],[11.2,30.4],[12.8,38.3],[13.9,16.9],[16.1,29.4],[17.4,8.5],[18.5,13.2],[27.4,15.8],[27.7,11.2],[29.7,35.1],[29.9,28.8],[32.7,5.7],[33.8,12.9],[34.4,26.6],[35.9,30.8],[36.3,34.2],[36.4,37.2],[37.8,7.1],[39.0,27.6]]},{"n":"Stench Blossom","t":"惡臭狂花","p":[[8.2,34.0],[9.5,26.5],[11.2,30.4],[12.8,38.3],[13.9,16.9],[16.1,29.4],[17.4,8.5],[18.5,13.2],[27.4,15.8],[27.7,11.2],[29.7,35.1],[29.9,28.8],[32.7,5.7],[33.8,12.9],[34.4,26.6],[35.9,30.8],[36.3,34.2],[36.4,37.2],[37.8,7.1],[39.0,27.6]]}]},{"x":"hw","en":"The Dravanian Forelands","tc":"德拉瓦尼亞山麓地","s":95,"f":"d2f100","m":[{"n":"Lord of the Wyverns","t":"雙足飛龍之王","p":[[10.3,35.2],[12.3,27.6],[14.3,31.4],[17.9,38.8],[20.0,30.2],[21.1,33.8],[24.9,32.5],[27.8,30.8],[21.4,19.8],[25.7,24.8],[26.4,7.5],[28.9,21.8],[33.9,8.6],[16.9,11.3],[13.6,15.0]]},{"n":"Pylraster","t":"派拉斯特暴龍","p":[[10.3,35.2],[12.3,27.6],[14.3,31.4],[17.9,38.8],[20.0,30.2],[21.1,33.8],[24.9,32.5],[27.8,30.8],[21.4,19.8],[25.7,24.8],[26.4,7.5],[28.9,21.8],[33.9,8.6],[16.9,11.3],[13.6,15.0]]}]},{"x":"hw","en":"The Churning Mists","tc":"德拉瓦尼亞雲海","s":95,"f":"d2f300","m":[{"n":"Agathos","t":"阿伽托斯","p":[[22.5,31.1],[25.9,7.9],[28.6,20.3],[28.3,10.6],[32.0,32.7],[33.5,20.9],[36.1,29.1],[37.2,26.2],[6.9,20.3],[6.4,35.7],[7.4,11.7],[7.9,15.8],[9.5,8.5],[10.0,38.7],[15.8,30.3]]},{"n":"Bune","t":"布涅","p":[[22.5,31.1],[24.9,20.5],[26.4,27.6],[32.0,32.7],[36.1,29.1],[37.2,26.2],[7.4,11.7],[7.9,15.8],[12.0,20.3],[14.0,23.5],[15.2,14.5],[15.8,30.3],[18.2,24.4],[16.9,28.1]]}]},{"x":"hw","en":"The Dravanian Hinterlands","tc":"德拉瓦尼亞河谷地","s":95,"f":"d2f200","m":[{"n":"Slipkinx Steeljoints","t":"機工兵 斯利普金克斯","p":[[24.0,23.5],[26.3,36.9],[26.7,16.6],[26.9,20.1],[26.9,25.5],[26.6,29.4],[31.9,20.2],[34.0,24.1],[34.2,26.9],[36.0,21.9],[38.0,28.4],[5.4,22.1],[9.4,21.4],[13.1,16.4],[15.1,25.5],[15.1,21.6]]},{"n":"Stolas","t":"斯特拉斯","p":[[24.0,23.5],[26.3,36.9],[26.9,20.1],[26.9,25.5],[26.6,29.4],[31.9,20.2],[34.0,24.1],[34.2,26.9],[36.0,21.9],[38.0,28.4],[8.5,34.0],[8.6,28.2],[12.6,29.3],[14.5,35.7],[15.1,25.5],[15.5,32.1],[16.2,37.8]]}]},{"x":"sb","en":"The Fringes","tc":"基拉巴尼亞邊區","s":100,"f":"g3f100","m":[{"n":"Erle","t":"女王蜂","p":[[8.7,25.2],[8.3,30.5],[10.4,14.5],[12.3,18.0],[14.4,12.4],[17.7,12.7],[18.3,8.4]]},{"n":"Orcus","t":"奧迦斯","p":[[15.4,26.3],[16.7,24.3],[17.5,21.7],[25.2,28.4],[25.8,31.8],[27.7,23.5],[33.3,33.4],[34.6,17.5]]}]},{"x":"sb","en":"The Peaks","tc":"基拉巴尼亞山區","s":100,"f":"g3f200","m":[{"n":"Aqrabuamelu","t":"熔骨炎蠍","p":[[8.7,12.3],[11.2,8.2],[23.3,14.9],[25.3,20.1],[36.3,12.5],[5.8,34.8],[7.8,25.8],[11.7,32.9],[12.6,28.3],[16.7,23.1],[18.1,26.7],[23.7,24.2],[23.6,36.6]]},{"n":"Vochstein","t":"弗克施泰因","p":[[5.6,14.8],[8.7,12.3],[11.2,8.2],[23.3,14.9],[26.9,7.9],[25.3,20.1],[26.2,12.0],[32.0,8.3],[36.3,12.5],[5.8,34.8],[7.8,25.8],[11.7,32.9],[12.6,28.3],[16.7,23.1],[18.1,26.7],[23.7,24.2],[23.6,36.6]]}]},{"x":"sb","en":"The Lochs","tc":"基拉巴尼亞湖區","s":100,"f":"g3f300","m":[{"n":"Luminare","t":"泛光晶體","p":[[35.0,11.2],[7.7,14.1],[13.9,20.6],[18.8,25.7],[4.6,29.3],[28.9,7.9],[19.0,31.8],[7.4,26.3],[24.5,32.8],[3.1,35.0]]},{"n":"Mahisha","t":"馬希沙","p":[[28.9,7.9],[6.4,8.2],[7.7,14.1],[13.9,20.6],[18.8,25.7],[7.4,26.3],[6.9,31.1],[26.4,34.5],[24.5,32.8],[30.1,36.3]]}]},{"x":"sb","en":"The Ruby Sea","tc":"紅玉海","s":100,"f":"e3f100","m":[{"n":"Funa Yurei","t":"船幽靈","p":[[5.0,22.9],[6.9,29.8],[14.5,13.9],[23.9,33.2],[27.2,31.6],[31.0,38.7],[18.9,8.6],[26.0,7.0],[32.0,24.3]]},{"n":"Oni Yumemi","t":"鬼觀夢","p":[[5.0,22.9],[6.9,29.8],[14.5,13.9],[23.9,33.2],[27.2,31.6],[31.0,38.7],[18.9,8.6],[26.0,7.0],[32.0,24.3]]}]},{"x":"sb","en":"Yanxia","tc":"延夏","s":100,"f":"e3f200","m":[{"n":"Angada","t":"安迦達","p":[[12.3,30.5],[17.6,34.3],[16.9,13.8],[18.3,16.1],[21.6,9.4],[23.6,11.4],[27.1,10.4],[28.9,11.4]]},{"n":"Gajasura","t":"象魔修羅","p":[[12.3,30.5],[17.6,34.3],[16.9,13.8],[18.3,16.1],[21.6,9.4],[23.6,11.4],[27.1,10.4],[28.9,11.4]]}]},{"x":"sb","en":"The Azim Steppe","tc":"太陽神草原","s":100,"f":"e3f300","m":[{"n":"Girimekhala","t":"基里麥卡拉","p":[[12.5,17.3],[13.5,10.4],[17.4,18.9],[19.3,10.2],[22.3,16.0],[27.4,9.0],[27.9,18.8],[27.9,25.7],[34.6,15.0],[9.6,22.3],[9.7,25.9],[11.3,28.3],[15.0,25.5],[15.6,30.3],[17.4,34.4],[21.8,34.2],[24.2,30.3],[26.7,34.3]]},{"n":"Sum","t":"碩姆","p":[[12.5,17.3],[13.5,10.4],[17.4,18.9],[19.3,10.2],[22.3,16.0],[27.4,9.0],[27.9,18.8],[27.9,25.7],[34.6,15.0],[9.6,22.3],[9.7,25.9],[11.3,28.3],[15.0,25.5],[15.6,30.3],[17.4,34.4],[21.8,34.2],[24.2,30.3],[26.7,34.3]]}]}];
+const EXP=[{k:'arr',n:'2.x',t:'重生之境'},{k:'hw',n:'3.x',t:'蒼天的伊修加德'},{k:'sb',n:'4.x',t:'紅蓮之狂潮'}];
+const ALL=DATA.flatMap(z=>z.m.map((m,i)=>({z,m,i})));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=3600e3,NS='http://www.w3.org/2000/svg';
+let S=null,ui={exp:'arr',zone:{arr:0,hw:0,sb:0},hide:{},grid:false,heat:true};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('aHuntUI')||'{}'))}catch(e){}
+const WL=['伊弗利特','迦樓羅','利維坦','鳳凰','奧汀','巴哈姆特','泰坦'];
+const fresh=()=>{const n=Date.now(),w=WL[0];return{v:3,worlds:[...WL],cur:w,cfg:{min:4,max:6,notif:false},sample:true,alias:{},
+  kills:{[w]:{'Vogaal Ja':n-1.2*H,'Unktehi':n-4.6*H,'Forneus':n-7*H,'Lyuba':n-0.4*H,'Orcus':n-5.2*H}},
+  scout:{[w]:{'Middle La Noscea':['13.9,13.6','13.9,11.6']}},
+  log:{[w]:[{m:'Lyuba',t:n-0.4*H,p:'10.0,13.2'},{m:'Vogaal Ja',t:n-1.2*H,p:'16.6,7.9'}]}}};
+const upg=s=>{if((s.v||0)<3){s.worlds=[...new Set([...s.worlds,...WL])]}s.v=3;s.alias??={};s.log??={};s.cfg.notif??=false;return s};
+let docRef=null;
+const W=()=>S.cur,K=()=>(S.kills[W()]??={}),SC=()=>(S.scout[W()]??={}),LG=()=>(S.log[W()]??=[]);
+const TCN=Object.fromEntries(ALL.map(a=>[a.m.n,a.m.t]));
+const nm=n=>S.alias[n]||TCN[n]||n;
+function load(){try{const j=JSON.parse(localStorage.getItem('aHunt')||'null');if(j&&j.v)return upg(j)}catch(e){}return fresh()}
+let saveT=0;
+function save(){try{localStorage.setItem('aHunt',JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(()=>{if(docRef)docRef.set({json:JSON.stringify(S),at:Date.now()}).catch(()=>{})},600)}
+function saveUI(){try{localStorage.setItem('aHuntUI',JSON.stringify(ui))}catch(e){}}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+
+function status(name){const t=K()[name];if(!t)return{s:'unk',lab:'無紀錄',col:'var(--unk)',o:2};
+  const el=Date.now()-t,mn=S.cfg.min*H,mx=S.cfg.max*H;
+  if(el<mn)return{s:'cd',lab:'冷卻中',col:'var(--cd)',o:3,next:t+mn};
+  if(el<mx)return{s:'win',lab:'可能已刷',col:'var(--win)',o:1,next:t+mx};
+  return{s:'rdy',lab:'必定已刷',col:'var(--rdy)',o:0}}
+const dur=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/60000);return h?`${h}小時${m}分`:`${m}分`};
+const hm=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const localDT=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
+const zonesOf=x=>DATA.filter(z=>z.x===x);
+const curZone=()=>zonesOf(ui.exp)[ui.zone[ui.exp]]||zonesOf(ui.exp)[0];
+const key=p=>p[0].toFixed(1)+','+p[1].toFixed(1);
+const hot=()=>ALL.filter(a=>{const s=status(a.m.n).s;return s==='rdy'||s==='win'}).length;
+
+/* ---------- map ---------- */
+const svg=$('map'),fig=$('fig'),img=$('mimg'),ovl=$('ovl');
+const px=(c,z)=>(c-1)*z.s/100/40.85*2048;
+let view={x:0,y:0,s:2048},imgZone=null,imgTry=0;
+const srcs=f=>{const t=f.slice(0,4),i=f.slice(4);return[`https://v2.xivapi.com/api/asset/map/${t}/${i}`,`https://xivapi.com/m/${t}/${t}.${i}.jpg`]};
+function setImg(z){if(imgZone===z.f)return;imgZone=z.f;imgTry=0;$('imgNote').hidden=true;img.style.display='';img.setAttribute('href',srcs(z.f)[0])}
+img.addEventListener('error',()=>{const z=curZone(),l=srcs(z.f);imgTry++;if(imgTry<l.length)img.setAttribute('href',l[imgTry]);else{img.style.display='none';$('imgNote').hidden=false;drawMap()}});
+function fitView(z,all){if(all){view={x:0,y:0,s:2048};return}
+  const p=z.m.flatMap(m=>m.p).map(q=>[px(q[0],z),px(q[1],z)]);
+  const x0=Math.min(...p.map(q=>q[0])),x1=Math.max(...p.map(q=>q[0])),y0=Math.min(...p.map(q=>q[1])),y1=Math.max(...p.map(q=>q[1]));
+  const s=Math.min(2048,Math.max(x1-x0,y1-y0)+260);view={s,x:(x0+x1)/2-s/2,y:(y0+y1)/2-s/2};clamp()}
+function clamp(){view.s=Math.max(260,Math.min(2048,view.s));view.x=Math.max(-view.s*.2,Math.min(2048-view.s*.8,view.x));view.y=Math.max(-view.s*.2,Math.min(2048-view.s*.8,view.y))}
+function drawMap(){const z=curZone();if(!z)return;const Wd=fig.clientWidth,Ht=fig.clientHeight;if(!Wd)return;
+  setImg(z);svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.s} ${view.s}`);
+  const u=view.s/Math.min(Wd,Ht),noImg=img.style.display==='none';let g='';
+  if(ui.grid||noImg){const max=40.85/(z.s/100)+1;
+    for(let c=1;c<=Math.floor(max);c++){const v=px(c,z),mj=c%5===0,sw=(mj?1.4:.6)*u,col=noImg?(mj?'var(--grid2)':'var(--grid)'):(mj?'rgba(255,255,255,.75)':'rgba(255,255,255,.35)');
+      g+=`<line x1="${v}" y1="0" x2="${v}" y2="2048" stroke="${col}" stroke-width="${sw}"/><line x1="0" y1="${v}" x2="2048" y2="${v}" stroke="${col}" stroke-width="${sw}"/>`;
+      if(mj||12*u*2.5<px(2,z)-px(1,z)){const fs=12*u;g+=`<text x="${v}" y="${view.y+fs*1.3}" font-size="${fs}" text-anchor="middle" fill="var(--ink)" stroke="var(--paper)" stroke-width="${3*u}" paint-order="stroke">${c}</text><text x="${view.x+fs*.4}" y="${v+fs*.35}" font-size="${fs}" fill="var(--ink)" stroke="var(--paper)" stroke-width="${3*u}" paint-order="stroke">${c}</text>`}}}
+  const pts=new Map();
+  z.m.forEach((m,i)=>{if(ui.hide[m.n])return;m.p.forEach(p=>{const k=key(p);if(!pts.has(k))pts.set(k,{p,ms:[]});pts.get(k).ms.push(i)})});
+  const sco=SC()[z.en]||[],cnt={};LG().forEach(l=>{if(l.p&&z.m.some(m=>m.n===l.m))cnt[l.p]=(cnt[l.p]||0)+1});
+  const r=11*u,picking=pick&&z.m.some(m=>m.n===pick);
+  pts.forEach((o,k)=>{const x=px(o.p[0],z),y=px(o.p[1],z),done=sco.includes(k),c=cnt[k];let b;
+    if(done)b=`<circle r="${r}" fill="rgba(30,30,30,.55)" stroke="#fff" stroke-width="${2*u}"/><path d="M${-r*.45},${-r*.45}L${r*.45},${r*.45}M${r*.45},${-r*.45}L${-r*.45},${r*.45}" stroke="#fff" stroke-width="${2.4*u}" stroke-linecap="round"/>`;
+    else if(o.ms.length>1)b=`<path d="M0,${-r}A${r},${r} 0 0 0 0,${r}Z" fill="var(--m0)"/><path d="M0,${-r}A${r},${r} 0 0 1 0,${r}Z" fill="var(--m1)"/><circle r="${r}" fill="none" stroke="#fff" stroke-width="${2.5*u}"/>`;
+    else b=`<circle r="${r}" fill="var(--m${o.ms[0]})" stroke="#fff" stroke-width="${2.5*u}"/>`;
+    if(picking)b=`<circle r="${r*1.7}" fill="none" stroke="var(--rdy)" stroke-width="${2*u}" stroke-dasharray="${3*u} ${3*u}"/>`+b;
+    if(ui.heat&&c)b+=`<g transform="translate(${r*.9},${-r*.9})"><circle r="${8*u}" fill="var(--rdy)" stroke="#fff" stroke-width="${1.5*u}"/><text font-size="${11*u}" text-anchor="middle" y="${4*u}" fill="#fff" font-weight="700">${c}</text></g>`;
+    g+=`<g class="pt" data-k="${k}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="X ${o.p[0]} Y ${o.p[1]}${done?' 已找過':''}"><title>X ${o.p[0]}  Y ${o.p[1]}${done?'（已找過）':''}${c?`　出現過 ${c} 次`:''}</title><circle r="${r+10*u}" fill="transparent"/>${b}</g>`});
+  ovl.innerHTML=g}
+const ro=new ResizeObserver(()=>drawMap());ro.observe(fig);
+const toMap=(cx,cy)=>{const b=svg.getBoundingClientRect(),m=Math.min(b.width,b.height),ox=(b.width-m)/2,oy=(b.height-m)/2;return[view.x+(cx-b.left-ox)/m*view.s,view.y+(cy-b.top-oy)/m*view.s]};
+function zoomAt(f,cx,cy){const[mx,my]=cx==null?[view.x+view.s/2,view.y+view.s/2]:toMap(cx,cy);const ns=Math.max(260,Math.min(2048,view.s*f));const k=ns/view.s;view.x=mx-(mx-view.x)*k;view.y=my-(my-view.y)*k;view.s=ns;clamp();drawMap()}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+const ptrs=new Map();let moved=0,pinch0=null;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+svg.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){svg.classList.add('drag');try{svg.setPointerCapture(e.pointerId)}catch(_){}const b=svg.getBoundingClientRect(),u=view.s/Math.min(b.width,b.height);view.x-=dx*u;view.y-=dy*u;clamp();drawMap()}}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2&&pinch0){moved=99;const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch0/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch0=d}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;svg.classList.remove('drag')};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+$('zin').onclick=()=>zoomAt(1/1.4);$('zout').onclick=()=>zoomAt(1.4);
+$('zfit').onclick=()=>{fitView(curZone());drawMap()};$('zall').onclick=()=>{fitView(curZone(),true);drawMap()};
+
+/* ---------- portraits ---------- */
+const IMK='aHuntImg',IMU='aHuntImgU';let imgC={},imgU={};
+try{imgC=JSON.parse(localStorage.getItem(IMK)||'{}');imgU=JSON.parse(localStorage.getItem(IMU)||'{}')}catch(e){}
+const APIS=['https://ffxiv.consolegameswiki.com/mediawiki/api.php','https://ffxiv.gamerescape.com/w/api.php'];
+const wq=async(api,p)=>{const r=await fetch(api+'?'+new URLSearchParams({format:'json',origin:'*',redirects:'1',action:'query',...p}));if(!r.ok)throw 0;return r.json()};
+const pg1=j=>Object.values(j?.query?.pages||{})[0];
+const flat=s=>s.toLowerCase().replace(/[^a-z]/g,'');
+const pending={};
+function findImg(en){return pending[en]??=(async()=>{const w=flat(en.split(' ').sort((a,b)=>b.length-a.length)[0]);
+  for(const api of APIS){try{
+    let p=pg1(await wq(api,{prop:'pageimages',piprop:'thumbnail',pithumbsize:'640',titles:en}));
+    if(p?.thumbnail?.source)return p.thumbnail.source;
+    p=pg1(await wq(api,{prop:'images',imlimit:'100',titles:en}));
+    const f=(p?.images||[]).map(x=>x.title).find(x=>/\.(png|jpe?g|webp)$/i.test(x)&&!/icon|map/i.test(x)&&flat(x).includes(w));
+    if(!f)continue;
+    p=pg1(await wq(api,{prop:'imageinfo',iiprop:'url',iiurlwidth:'640',titles:f}));
+    const u=p?.imageinfo?.[0];if(u)return u.thumburl||u.url}catch(e){}}
+  return ''})()}
+function fillPortraits(){document.querySelectorAll('.por').forEach(async el=>{const en=el.dataset.en;let u=imgU[en]||imgC[en];
+  if(!u){u=await findImg(en);if(u){imgC[en]=u;try{localStorage.setItem(IMK,JSON.stringify(imgC))}catch(e){}}}
+  const msg=el.querySelector('.msg');
+  if(!u){if(msg)msg.textContent='找不到圖片，可以上傳遊戲截圖';return}
+  if(!el.isConnected||el.querySelector('img'))return;
+  const im=new Image();im.alt=nm(en);im.referrerPolicy='no-referrer';
+  im.onerror=()=>{im.remove();if(msg)msg.textContent='圖片載入失敗，可以上傳遊戲截圖';if(!imgU[en]){delete imgC[en];try{localStorage.setItem(IMK,JSON.stringify(imgC))}catch(e){}}};
+  im.src=u;el.prepend(im)})}
+function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,640/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* ---------- render ---------- */
+function renderTop(){
+  $('world').innerHTML=S.worlds.map(w=>`<option${w===S.cur?' selected':''}>${esc(w)}</option>`).join('');
+  const ovc=hot();
+  $('tabs').innerHTML=`<button class="tab" role="tab" aria-selected="${ui.exp==='ov'}" data-x="ov"><b>總覽</b>${ovc?`<span class="cnt">${ovc}</span>`:''}</button>`+EXP.map(e=>{const c=zonesOf(e.k).flatMap(z=>z.m).filter(m=>{const s=status(m.n).s;return s==='rdy'||s==='win'}).length;
+    return `<button class="tab" role="tab" aria-selected="${e.k===ui.exp}" data-x="${e.k}"><b>${e.n}</b>${e.t}${c?`<span class="cnt" title="可能或必定已刷的A怪">${c}</span>`:''}</button>`}).join('');
+  $('sample').hidden=!S.sample;document.title=(ovc?`(${ovc}) `:'')+'A怪狩獵板';
+  $('cmin').value=S.cfg.min;$('cmax').value=S.cfg.max;$('notif').checked=!!S.cfg.notif;
+  $('gridT').setAttribute('aria-pressed',ui.grid);$('heatT').setAttribute('aria-pressed',ui.heat);
+  $('pickBar').hidden=!pick;if(pick)$('pickTxt').textContent=`已記錄 ${nm(pick)} 擊殺。點地圖上牠出現的位置，累積出現次數統計：`}
+function renderZones(){const zs=zonesOf(ui.exp),cz=curZone();
+  $('zones').innerHTML=zs.map((z,i)=>`<button class="zone" data-i="${i}" aria-current="${z===cz}"><span class="zn">${esc(z.tc)}<span class="ze">${esc(z.en)}</span></span><span class="dots">${z.m.map(m=>`<span class="dot s-${status(m.n).s}" title="${esc(nm(m.n))}：${status(m.n).lab}"></span>`).join('')}</span></button>`).join('')}
+function renderHead(){const z=curZone();
+  $('zt').innerHTML=`${esc(z.tc)}<small>${esc(z.en)} · ${z.m.length}隻A怪 · ${new Set(z.m.flatMap(m=>m.p.map(key))).size}個可能刷新點</small>`;
+  $('legend').innerHTML=z.m.map((m,i)=>`<button class="lg" data-n="${esc(m.n)}" aria-pressed="${!ui.hide[m.n]}"><i style="background:var(--m${i})"></i>${esc(nm(m.n))}<span class="sub">${m.p.length}點</span></button>`).join('')}
+let editing=null;
+function renderCards(){const z=curZone(),now=Date.now();
+  if(document.activeElement?.closest?.('#cards input:not([type=file])'))return;
+  $('cards').innerHTML=z.m.map((m,i)=>{const st=status(m.n),t=K()[m.n],sco=SC()[z.en]||[];
+    const cnt={};LG().forEach(l=>{if(l.m===m.n&&l.p)cnt[l.p]=(cnt[l.p]||0)+1});const kc=LG().filter(l=>l.m===m.n).length;
+    let big,sub,bar='';
+    if(!t){big='尚無擊殺紀錄';sub='沒有紀錄時，視為可能已經刷新。'}
+    else{const mn=t+S.cfg.min*H,mx=t+S.cfg.max*H;
+      if(st.s==='cd'){big=`${dur(mn-now)} 後開窗`;sub=`開窗 ${hm(mn)} · 必刷 ${hm(mx)}`}
+      else if(st.s==='win'){big=`最晚 ${dur(mx-now)} 內刷新`;sub=`已開窗 ${dur(now-mn)} · 必刷 ${hm(mx)}`}
+      else{big='已過最長重生時間';sub=`擊殺後已 ${dur(now-t)} · 沒看到可能已被別人打掉`}
+      const tot=S.cfg.max*H*1.15,pc=v=>Math.min(100,v/tot*100).toFixed(1);
+      bar=`<div class="bar" aria-hidden="true"><span class="w" style="left:${pc(S.cfg.min*H)}%;right:${(100-pc(S.cfg.max*H))}%"></span><span class="f" style="width:${pc(now-t)}%"></span></div><div class="scale"><span>擊殺 ${hm(t)}</span><span>${S.cfg.min}h–${S.cfg.max}h</span></div>`}
+    const head=editing===m.n?`<input id="alias" value="${esc(nm(m.n))}" aria-label="自訂名稱" placeholder="${esc(m.n)}">`:`<h3>${esc(nm(m.n))}<small>${esc(S.alias[m.n]?TCN[m.n]+' · '+m.n:m.n)}</small></h3>`;
+    return `<article class="card"><div class="por" data-en="${esc(m.n)}" style="--c:var(--m${i})"><span class="ph" aria-hidden="true">${esc(nm(m.n).slice(0,1))}</span><span class="msg">正在尋找圖片…</span><div class="pc"><label class="btn sm">上傳圖片<input type="file" accept="image/*" data-up="${esc(m.n)}" hidden></label>${imgU[m.n]?`<button class="btn sm" data-rmimg="${esc(m.n)}">移除自訂圖</button>`:''}</div></div><div class="ch"><i style="background:var(--m${i})"></i>${head}<span class="stamp" style="background:${st.col}">${st.lab}</span></div>
+      <div><div class="big">${big}</div><div class="sub">${sub}</div></div>${bar}
+      <div class="row"><button class="btn pri" data-kill="${esc(m.n)}">剛打掉</button><button class="btn sm" data-ago="5" data-n="${esc(m.n)}">5分前</button><button class="btn sm" data-ago="15" data-n="${esc(m.n)}">15分前</button><button class="btn sm" data-ago="30" data-n="${esc(m.n)}">30分前</button></div>
+      <div class="row"><input type="datetime-local" id="dt-${i}" value="${t?localDT(t):''}" aria-label="${esc(nm(m.n))} 擊殺時間"><button class="btn" data-set="${i}" data-n="${esc(m.n)}">改時間</button></div>
+      <div class="row">${t?`<button class="btn sm" data-clear="${esc(m.n)}">清除紀錄</button>`:''}<button class="btn sm" data-edit="${esc(m.n)}">${editing===m.n?'完成':'自訂名稱'}</button><span class="sub">累計擊殺 ${kc} 次</span></div>
+      <details><summary>座標列表（${m.p.length}點，${m.p.filter(p=>sco.includes(key(p))).length}點已找過）</summary><div class="coords">${m.p.map(p=>{const k=key(p);return `<button data-k="${k}" class="${sco.includes(k)?'x':''}" title="點一下複製座標">${p[0]}, ${p[1]}${cnt[k]?` <b>×${cnt[k]}</b>`:''}</button>`}).join('')}</div></details></article>`}).join('');
+  fillPortraits();
+  if(editing){const a=$('alias');if(a){a.focus();a.select()}}}
+function renderOv(){const now=Date.now(),rows=ALL.map(a=>({...a,st:status(a.m.n)})).sort((a,b)=>a.st.o-b.st.o||(a.st.next||0)-(b.st.next||0));
+  const c={rdy:0,win:0,unk:0,cd:0};rows.forEach(r=>c[r.st.s]++);
+  $('ovSub').textContent=` ${W()} · 必定已刷 ${c.rdy} · 可能已刷 ${c.win} · 無紀錄 ${c.unk} · 冷卻中 ${c.cd}`;
+  $('ovSub').style.cssText='display:block;font-size:14px;color:var(--mut);font-weight:500;letter-spacing:0;margin-top:4px';
+  $('ovB').innerHTML=rows.map(r=>{const t=K()[r.m.n];let tx='—';
+    if(r.st.s==='cd')tx=`${dur(t+S.cfg.min*H-now)} 後開窗`;else if(r.st.s==='win')tx=`${dur(t+S.cfg.max*H-now)} 內必刷`;else if(r.st.s==='rdy')tx=`擊殺後 ${dur(now-t)}`;
+    return `<tr data-z="${esc(r.z.en)}"><td><span class="stamp" style="background:${r.st.col};margin:0">${r.st.lab}</span></td><td><b>${esc(nm(r.m.n))}</b></td><td>${esc(r.z.tc)}</td><td class="hm">${EXP.find(e=>e.k===r.z.x).n}</td><td class="t">${tx}</td></tr>`}).join('');
+  const lg=LG().slice().sort((a,b)=>b.t-a.t).slice(0,30);
+  $('logB').innerHTML=lg.length?lg.map(l=>{const a=ALL.find(x=>x.m.n===l.m);return `<tr data-z="${esc(a?.z.en||'')}"><td class="t">${hm(l.t)}</td><td>${esc(nm(l.m))}</td><td>${esc(a?.z.tc||'')}</td><td class="t">${l.p?esc('('+l.p.replace(',',', ')+')'):'—'}</td></tr>`}).join(''):'<tr><td colspan="4" class="sub">還沒有擊殺紀錄。</td></tr>'}
+function render(){renderTop();const ov=ui.exp==='ov';$('zoneView').hidden=ov;$('ovView').hidden=!ov;
+  if(ov){renderOv();return}renderZones();renderHead();drawMap();renderCards()}
+
+/* ---------- actions ---------- */
+let pick=null;
+function goZone(en){const z=DATA.find(q=>q.en===en);if(!z)return;ui.exp=z.x;ui.zone[z.x]=zonesOf(z.x).indexOf(z);saveUI();fitView(z);render();scrollTo({top:0})}
+function kill(n,t){K()[n]=t;LG().push({m:n,t});if(LG().length>500)LG().splice(0,LG().length-500);const z=ALL.find(a=>a.m.n===n).z;delete SC()[z.en];pick=n;S.sample&&(S.sample=false);save();render();toast(`${nm(n)} 已記錄擊殺`)}
+function pointClick(k){const z=curZone();
+  if(pick&&z.m.some(m=>m.n===pick)){const l=LG().filter(x=>x.m===pick).pop();if(l)l.p=k;pick=null;save();render();toast('已記錄出現位置');return}
+  const a=(SC()[z.en]??=[]),i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);save();drawMap();renderCards()}
+$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;ui.exp=b.dataset.x;saveUI();if(ui.exp!=='ov')fitView(curZone());render()};
+$('zones').onclick=e=>{const b=e.target.closest('.zone');if(!b)return;ui.zone[ui.exp]=+b.dataset.i;saveUI();fitView(curZone());render()};
+$('legend').onclick=e=>{const b=e.target.closest('.lg');if(!b)return;const n=b.dataset.n;ui.hide[n]=!ui.hide[n];saveUI();renderHead();drawMap()};
+svg.addEventListener('click',e=>{if(moved>6)return;const p=e.target.closest('.pt');if(p)pointClick(p.dataset.k)});
+svg.onkeydown=e=>{const p=e.target.closest('.pt');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pointClick(p.dataset.k)}};
+$('resetScout').onclick=()=>{delete SC()[curZone().en];save();drawMap();renderCards();toast('已重置本圖搜尋標記')};
+$('gridT').onclick=()=>{ui.grid=!ui.grid;saveUI();renderTop();drawMap()};
+$('heatT').onclick=()=>{ui.heat=!ui.heat;saveUI();renderTop();drawMap()};
+$('pickSkip').onclick=()=>{pick=null;render()};
+$('ovB').onclick=$('logB').onclick=e=>{const r=e.target.closest('tr[data-z]');if(r&&r.dataset.z)goZone(r.dataset.z)};
+$('cards').addEventListener('change',async e=>{const n=e.target.dataset.up;if(!n||!e.target.files[0])return;
+  try{imgU[n]=await shrink(e.target.files[0]);localStorage.setItem(IMU,JSON.stringify(imgU));renderCards();toast('已換上自訂圖片')}catch(_){delete imgU[n];toast('圖片無法讀取或儲存空間不足')}});
+$('cards').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;
+  if(b.dataset.rmimg){delete imgU[b.dataset.rmimg];try{localStorage.setItem(IMU,JSON.stringify(imgU))}catch(_){}renderCards();return}
+  if(b.dataset.kill)kill(b.dataset.kill,Date.now());
+  else if(b.dataset.ago)kill(n,Date.now()-b.dataset.ago*6e4);
+  else if(b.dataset.clear){delete K()[b.dataset.clear];save();render()}
+  else if(b.dataset.set){const v=$('dt-'+b.dataset.set).value;if(!v)return;const t=new Date(v).getTime();if(t>Date.now()+6e4){toast('時間不能在未來');return}K()[n]=t;save();render();toast('已更新擊殺時間')}
+  else if(b.dataset.edit){if(editing===b.dataset.edit){const v=$('alias').value.trim();v&&v!==editing?S.alias[editing]=v:delete S.alias[editing];editing=null;save();render()}else{editing=b.dataset.edit;renderCards()}}
+  else if(b.dataset.k){const t=`${curZone().tc} (${b.dataset.k.replace(',',', ')})`;navigator.clipboard?.writeText(t).then(()=>toast('已複製 '+t),()=>toast(t))}};
+$('cards').onkeydown=e=>{if(e.target.id==='alias'&&e.key==='Enter')$('cards').querySelector(`[data-edit]`)&&[...$('cards').querySelectorAll('[data-edit]')].find(b=>b.dataset.edit===editing)?.click();if(e.key==='Escape'&&editing){editing=null;renderCards()}};
+const cfgCh=()=>{const a=+$('cmin').value,b=+$('cmax').value;if(a>=0&&b>=a){S.cfg.min=a;S.cfg.max=b;save();render()}else toast('最短時間要小於等於最長時間')};
+$('cmin').onchange=$('cmax').onchange=cfgCh;
+$('notif').onchange=async e=>{S.cfg.notif=e.target.checked;if(S.cfg.notif&&'Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(_){}}save();toast(S.cfg.notif?'已開啟通知（頁面需保持開著）':'已關閉通知')};
+$('world').onchange=e=>{S.cur=e.target.value;save();render()};
+$('addWorld').onclick=()=>{const v=$('newWorld').value.trim();if(!v)return;if(!S.worlds.includes(v))S.worlds.push(v);S.cur=v;$('newWorld').value='';save();render()};
+$('newWorld').onkeydown=e=>{if(e.key==='Enter')$('addWorld').click()};
+$('clearSample').onclick=()=>{S.kills={};S.scout={};S.log={};S.sample=false;save();render()};
+$('clrWorld').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){S.kills[W()]={};S.scout[W()]={};S.log[W()]=[];save();render();toast('已清除');b.textContent='清除此伺服器全部紀錄';delete b.dataset.ok}else{b.dataset.ok=1;b.textContent='再按一次確認清除';setTimeout(()=>{b.textContent='清除此伺服器全部紀錄';delete b.dataset.ok},3000)}};
+$('exp').onclick=()=>{const txt=JSON.stringify(S,null,1);try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const d=new Date();a.download=`a-hunt-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();a.remove();toast('已匯出備份檔')}catch(_){}
+  navigator.clipboard?.writeText(txt).catch(()=>{})};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!j.kills||!j.worlds)throw 0;S=upg(j);save();render();toast('已匯入備份')}catch(_){toast('檔案格式不對，沒有匯入')}e.target.value=''};
+
+/* ---------- notifications ---------- */
+const told=new Set();
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(_){}}
+function check(){if(!S.cfg.notif)return;const k=K();for(const a of ALL){const t=k[a.m.n];if(!t)continue;const st=status(a.m.n).s;if(st!=='win'&&st!=='rdy')continue;const id=`${W()}|${a.m.n}|${t}|${st}`;if(told.has(id))continue;told.add(id);
+  if(Date.now()-t-(st==='win'?S.cfg.min:S.cfg.max)*H>2*60e3)continue;
+  const msg=`${nm(a.m.n)}（${a.z.tc}）${st==='win'?'開窗了，可能已刷新':'已過最長時間，必定已刷新'}`;toast(msg);beep();
+  try{if(Notification.permission==='granted')new Notification('A怪狩獵板',{body:msg})}catch(_){}}}
+
+S=load();fitView(curZone()||DATA[0]);render();
+ALL.forEach(a=>{const t=K()[a.m.n];if(t){const st=status(a.m.n).s;told.add(`${W()}|${a.m.n}|${t}|${st}`)}});
+setInterval(()=>{renderTop();if(ui.exp==='ov')renderOv();else{renderZones();renderCards()}check()},30000);
+
+(async()=>{try{
+  const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  if(!d||!u)return;const id=await u.id();if(!id)return;
+  docRef=d.collection('data/users/'+id).doc('state');
+  const snap=await docRef.get();const j=snap?.data?.()??snap;
+  if(j&&j.json){const r=JSON.parse(j.json);if(r&&r.v){S=upg(r);try{localStorage.setItem('aHunt',j.json)}catch(e){}render()}}
+  else save();
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
